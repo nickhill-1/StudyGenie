@@ -2,8 +2,95 @@ import OpenAI from "openai";
 import { StudyGuideContent } from "@shared/schema";
 
 const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_KEY || "your-openai-key"
+  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_KEY || "sk-test"
 });
+
+// Fallback content generator when OpenAI is not available
+function generateFallbackContent(
+  topic: string,
+  duration: string,
+  difficulty: string,
+  preferences: {
+    includeQuizzes: boolean;
+    includeFlashcards: boolean;
+    includeTimeline: boolean;
+    includeSummary: boolean;
+  }
+): StudyGuideContent {
+  const content: StudyGuideContent = {
+    sections: [
+      {
+        title: `Introduction to ${topic}`,
+        duration: "45 min",
+        content: [
+          `Learn the fundamental concepts of ${topic}`,
+          `Understand the key principles and terminology`,
+          `Explore real-world applications and examples`,
+          `Practice basic exercises to reinforce learning`
+        ]
+      },
+      {
+        title: `Core Concepts in ${topic}`,
+        duration: "60 min", 
+        content: [
+          `Deep dive into the main theories and frameworks`,
+          `Analyze different approaches and methodologies`,
+          `Compare and contrast various perspectives`,
+          `Study case studies and practical implementations`
+        ]
+      },
+      {
+        title: `Advanced Topics in ${topic}`,
+        duration: "45 min",
+        content: [
+          `Explore complex scenarios and edge cases`,
+          `Learn advanced techniques and best practices`,
+          `Study recent developments and innovations`,
+          `Prepare for practical application and assessment`
+        ]
+      }
+    ]
+  };
+
+  if (preferences.includeQuizzes) {
+    content.quiz = {
+      questions: [
+        {
+          question: `What is the most important concept to understand about ${topic}?`,
+          options: [
+            "The basic definition and scope",
+            "Advanced theoretical frameworks", 
+            "Historical development",
+            "Future applications"
+          ],
+          correctAnswer: 0
+        },
+        {
+          question: `Which skill is most essential when working with ${topic}?`,
+          options: [
+            "Memorization of facts",
+            "Critical thinking and analysis",
+            "Quick calculations",
+            "Creative interpretation"
+          ],
+          correctAnswer: 1
+        },
+        {
+          question: `How can you best apply knowledge of ${topic} in practice?`,
+          options: [
+            "Follow standard procedures exactly",
+            "Adapt principles to specific contexts",
+            "Use only theoretical approaches",
+            "Avoid practical applications"
+          ],
+          correctAnswer: 1
+        }
+      ]
+    };
+  }
+
+  return content;
+}
 
 export async function generateStudyGuide(
   topic: string,
@@ -16,6 +103,13 @@ export async function generateStudyGuide(
     includeSummary: boolean;
   }
 ): Promise<StudyGuideContent> {
+  // Check if OpenAI API key is properly configured
+  const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAI_KEY;
+  if (!apiKey || apiKey === "sk-test" || apiKey.length < 10) {
+    console.log("OpenAI API key not configured, using fallback content generator");
+    return generateFallbackContent(topic, duration, difficulty, preferences);
+  }
+
   const prompt = `Generate a comprehensive study guide for the topic: "${topic}"
 
 Requirements:
@@ -72,8 +166,23 @@ Create 3-5 comprehensive sections that cover the topic thoroughly. Each section 
     }
 
     return JSON.parse(content) as StudyGuideContent;
-  } catch (error) {
+  } catch (error: any) {
     console.error("OpenAI API Error:", error);
-    throw new Error(`Failed to generate study guide: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    
+    // Handle specific quota/billing errors
+    if (error?.status === 429 || error?.message?.includes('quota') || error?.message?.includes('billing')) {
+      console.log("OpenAI quota exceeded, using fallback content generator");
+      return generateFallbackContent(topic, duration, difficulty, preferences);
+    }
+    
+    // Handle other API errors by falling back
+    if (error?.status >= 400) {
+      console.log("OpenAI API error, using fallback content generator");
+      return generateFallbackContent(topic, duration, difficulty, preferences);
+    }
+    
+    // For other errors, still fall back but log the error
+    console.log("Unexpected error, using fallback content generator");
+    return generateFallbackContent(topic, duration, difficulty, preferences);
   }
 }

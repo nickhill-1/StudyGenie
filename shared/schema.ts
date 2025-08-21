@@ -1,40 +1,36 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, jsonb, timestamp, boolean } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const studyGuides = pgTable("study_guides", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  title: text("title").notNull(),
-  topic: text("topic").notNull(),
-  duration: text("duration").notNull(),
-  difficulty: text("difficulty").notNull(),
-  includeQuizzes: boolean("include_quizzes").default(false),
-  includeFlashcards: boolean("include_flashcards").default(false),
-  includeTimeline: boolean("include_timeline").default(false),
-  includeSummary: boolean("include_summary").default(false),
-  content: jsonb("content").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
+export const createStudyGuideSchema = z.object({
+  topic: z.string().min(1, "Topic is required"),
+  duration: z.string().min(1, "Duration is required"),
+  difficulty: z.string().min(1, "Difficulty is required"),
+  includeQuizzes: z.boolean().default(false),
+  includeFlashcards: z.boolean().default(false),
+  includeTimeline: z.boolean().default(false),
+  includeSummary: z.boolean().default(false),
 });
 
-export const insertStudyGuideSchema = createInsertSchema(studyGuides).omit({
-  id: true,
-  createdAt: true,
+export const insertStudyGuideSchema = createStudyGuideSchema.extend({
+  title: z.string().min(1, "Title is required"),
+  content: z.any(), // JSON content
 });
 
-export const createStudyGuideSchema = insertStudyGuideSchema.pick({
-  topic: true,
-  duration: true,
-  difficulty: true,
-  includeQuizzes: true,
-  includeFlashcards: true,
-  includeTimeline: true,
-  includeSummary: true,
-});
-
-export type InsertStudyGuide = z.infer<typeof insertStudyGuideSchema>;
 export type CreateStudyGuide = z.infer<typeof createStudyGuideSchema>;
-export type StudyGuide = typeof studyGuides.$inferSelect;
+export type InsertStudyGuide = z.infer<typeof insertStudyGuideSchema>;
+
+export interface StudyGuide {
+  id: string;
+  title: string;
+  topic: string;
+  duration: string;
+  difficulty: string;
+  includeQuizzes: boolean;
+  includeFlashcards: boolean;
+  includeTimeline: boolean;
+  includeSummary: boolean;
+  content: StudyGuideContent;
+  createdAt: Date;
+}
 
 export interface StudyGuideSection {
   title: string;
