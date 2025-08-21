@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { createStudyGuideSchema } from "@shared/schema";
-import { generateStudyGuide } from "./services/openai";
+import { generateStudyGuide } from "./services/gemini";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Get all study guides

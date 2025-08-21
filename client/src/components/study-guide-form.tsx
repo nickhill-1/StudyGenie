@@ -47,8 +47,8 @@ export default function StudyGuideForm({ onGuideGenerated }: StudyGuideFormProps
       toast({
         title: "Study Guide Generated!",
         description: wasOpenAI 
-          ? "Your AI-powered study guide is ready with detailed content." 
-          : "Study guide created successfully. Enhanced AI features will be available once OpenAI credits are restored.",
+          ? "Your Gemini AI-powered study guide is ready with detailed content." 
+          : "Study guide created successfully. Enhanced AI features will be available once Gemini API limits are restored.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/study-guides"] });
       onGuideGenerated?.(data);
@@ -60,7 +60,7 @@ export default function StudyGuideForm({ onGuideGenerated }: StudyGuideFormProps
       toast({
         title: isQuotaError ? "Using Backup System" : "Generation Failed",
         description: isQuotaError 
-          ? "OpenAI quota exceeded. Study guides will use our backup content generator until credits are restored."
+          ? "Gemini API limit reached. Study guides will use our backup content generator until limits are restored."
           : error.message || "Failed to generate study guide. Please try again.",
         variant: isQuotaError ? "default" : "destructive",
       });

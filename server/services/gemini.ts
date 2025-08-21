@@ -1,8 +1,8 @@
-import OpenAI from "openai";
+import { GoogleGenAI } from "@google/genai";
 import { StudyGuideContent } from "@shared/schema";
 
-const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_KEY || "sk-test"
+const genAI = new GoogleGenAI({ 
+  apiKey: process.env.GEMINI_API_KEY || "test-key"
 });
 
 // Enhanced fallback content generator when OpenAI is not available
@@ -190,14 +190,14 @@ export async function generateStudyGuide(
     includeSummary: boolean;
   }
 ): Promise<StudyGuideContent> {
-  // Check if OpenAI API key is properly configured
-  const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAI_KEY;
-  if (!apiKey || apiKey === "sk-test" || apiKey.length < 10) {
-    console.log("OpenAI API key not configured, using enhanced fallback content generator");
+  // Check if Gemini API key is properly configured
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || apiKey === "test-key" || apiKey.length < 10) {
+    console.log("Gemini API key not configured, using enhanced fallback content generator");
     return generateFallbackContent(topic, duration, difficulty, preferences);
   }
 
-  // Enhanced prompt for better ChatGPT responses
+  // Enhanced prompt for better Gemini responses
   const prompt = `As an expert educational content creator, generate a comprehensive, high-quality study guide for: "${topic}"
 
 Study Parameters:
@@ -208,60 +208,100 @@ Study Parameters:
 - Include Timeline: ${preferences.includeTimeline ? 'Yes' : 'No'}
 - Include Summaries: ${preferences.includeSummary ? 'Yes' : 'No'}
 
-Create a structured study guide with 3-5 comprehensive sections. Each section should:
+Create a structured study guide with 4-5 comprehensive sections. Each section should:
 - Have a clear, descriptive title
 - Include realistic study duration 
-- Provide 4-6 detailed, actionable learning points
+- Provide 5-6 detailed, actionable learning points
 - Match the specified difficulty level
 - Be engaging and educational
+- Include specific examples and real-world applications
 
-${preferences.includeQuizzes ? 'Include 4-6 challenging multiple-choice questions with 4 options each. Questions should test understanding, not just memorization.' : ''}
+${preferences.includeQuizzes ? 'Include 5-6 challenging multiple-choice questions with 4 options each. Questions should test understanding, critical thinking, and practical application rather than just memorization.' : ''}
 
-Response format (strict JSON):
+You MUST respond with valid JSON in exactly this format:
 {
   "sections": [
     {
-      "title": "Engaging Section Title",
-      "duration": "realistic time estimate",
+      "title": "Clear and Engaging Section Title",
+      "duration": "realistic time estimate like '45 min' or '1 hour'",
       "content": [
-        "Detailed learning point with specific examples",
-        "Actionable study task or concept explanation", 
+        "Detailed learning objective with specific examples",
+        "Practical exercise or hands-on activity", 
         "Real-world application or case study",
-        "Practice exercise or self-assessment tip"
+        "Self-assessment checkpoint or reflection question",
+        "Additional resource or extension activity"
       ]
     }
-  ]${preferences.includeQuizzes ? ',\n  "quiz": {\n    "questions": [\n      {\n        "question": "Thought-provoking question about key concepts?",\n        "options": ["Plausible option A", "Correct detailed option B", "Reasonable option C", "Logical option D"],\n        "correctAnswer": 1\n      }\n    ]\n  }' : ''}
+  ]${preferences.includeQuizzes ? ',\n  "quiz": {\n    "questions": [\n      {\n        "question": "Thought-provoking question testing deep understanding?",\n        "options": ["Plausible but incorrect option A", "Correct and detailed option B", "Reasonable but wrong option C", "Logical but incorrect option D"],\n        "correctAnswer": 1\n      }\n    ]\n  }' : ''}
 }
 
-Make this study guide exceptional - detailed, engaging, and perfectly tailored to ${difficulty} level learners studying ${topic}.`;
+Make this study guide exceptional - detailed, engaging, and perfectly tailored to ${difficulty} level learners studying ${topic}. Focus on practical understanding and real-world applications.`;
 
-  // Try multiple models for better success rate
-  const models = ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo"];
+  // Try multiple Gemini models for better success rate
+  const models = ["gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-1.5-flash"];
   
   for (let i = 0; i < models.length; i++) {
     try {
       console.log(`Attempting to generate study guide with ${models[i]}...`);
       
-      const response = await openai.chat.completions.create({
-        model: models[i], // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert educational content creator with deep knowledge across all subjects. Generate comprehensive, engaging study guides in valid JSON format. Focus on practical learning and real understanding."
+      const response = await genAI.models.generateContent({
+        model: models[i], // Note that the newest Gemini model series is "gemini-2.0-flash" do not change this unless explicitly requested by the user
+        config: {
+          systemInstruction: "You are an expert educational content creator with deep knowledge across all subjects. Generate comprehensive, engaging study guides in valid JSON format only. Focus on practical learning and real understanding. Always respond with valid JSON that matches the exact structure requested.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "object",
+            properties: {
+              sections: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    title: { type: "string" },
+                    duration: { type: "string" },
+                    content: {
+                      type: "array",
+                      items: { type: "string" }
+                    }
+                  },
+                  required: ["title", "duration", "content"]
+                }
+              },
+              ...(preferences.includeQuizzes && {
+                quiz: {
+                  type: "object",
+                  properties: {
+                    questions: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          question: { type: "string" },
+                          options: {
+                            type: "array",
+                            items: { type: "string" }
+                          },
+                          correctAnswer: { type: "number" }
+                        },
+                        required: ["question", "options", "correctAnswer"]
+                      }
+                    }
+                  },
+                  required: ["questions"]
+                }
+              })
+            },
+            required: ["sections"]
           },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.7,
-        max_tokens: 3000, // Increased for more detailed content
+          temperature: 0.7,
+          maxOutputTokens: 4000,
+        },
+        contents: prompt,
       });
 
-      const content = response.choices[0].message.content;
+      const content = response.text;
       if (!content) {
-        throw new Error("No content generated from OpenAI");
+        throw new Error("No content generated from Gemini");
       }
 
       const parsedContent = JSON.parse(content) as StudyGuideContent;
@@ -278,20 +318,19 @@ Make this study guide exceptional - detailed, engaging, and perfectly tailored t
       console.error(`Error with ${models[i]}:`, error?.message || error);
       
       // Handle specific quota/billing errors
-      if (error?.status === 429) {
-        if (error?.message?.includes('quota') || error?.message?.includes('billing')) {
-          console.log(`${models[i]} quota exceeded, trying next model or fallback...`);
-        } else {
-          // Rate limiting - wait and retry once
-          console.log(`${models[i]} rate limited, waiting before retry...`);
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          continue;
-        }
+      if (error?.status === 429 || error?.message?.includes('quota') || error?.message?.includes('limit')) {
+        console.log(`${models[i]} quota/rate limit exceeded, trying next model or fallback...`);
+      } else if (error?.message?.includes('JSON') || error?.message?.includes('parse')) {
+        console.log(`${models[i]} returned invalid JSON, trying next model...`);
+      } else {
+        // For other errors, wait and retry once
+        console.log(`${models[i]} error, waiting before retry...`);
+        await new Promise(resolve => setTimeout(resolve, 1000));
       }
       
       // If this is the last model, use fallback
       if (i === models.length - 1) {
-        console.log("All OpenAI models failed, using enhanced fallback content generator");
+        console.log("All Gemini models failed, using enhanced fallback content generator");
         return generateFallbackContent(topic, duration, difficulty, preferences);
       }
     }

@@ -40,10 +40,10 @@ Preferred communication style: Simple, everyday language.
 ### External Dependencies
 
 #### AI Integration
-- **OpenAI API**: Advanced ChatGPT integration with multiple model fallbacks (GPT-4o, GPT-4o-mini, GPT-3.5-turbo)
+- **Google Gemini API**: Advanced AI integration with multiple model fallbacks (Gemini-2.0-flash-exp, Gemini-1.5-pro, Gemini-1.5-flash)
 - **Content Types**: Comprehensive sections, interactive quizzes, flashcards, timelines, and summaries
-- **Response Format**: JSON-structured study content with validation and error handling
-- **Fallback System**: Intelligent content generation when OpenAI quotas are exceeded
+- **Response Format**: JSON-structured study content with strict schema validation and error handling
+- **Fallback System**: Intelligent content generation when Gemini API limits are exceeded
 
 #### Database Services
 - **MongoDB Atlas**: Cloud-hosted MongoDB with automatic scaling and backups
