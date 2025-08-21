@@ -39,19 +39,30 @@ export default function StudyGuideForm({ onGuideGenerated }: StudyGuideFormProps
       return response.json();
     },
     onSuccess: (data) => {
+      // Check if this was generated with OpenAI or fallback
+      const wasOpenAI = data.content?.sections?.[0]?.content?.some((content: string) => 
+        content.includes("comprehensive") || content.includes("theoretical") || content.includes("analyze")
+      );
+      
       toast({
         title: "Study Guide Generated!",
-        description: "Your personalized study guide is ready.",
+        description: wasOpenAI 
+          ? "Your AI-powered study guide is ready with detailed content." 
+          : "Study guide created successfully. Enhanced AI features will be available once OpenAI credits are restored.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/study-guides"] });
       onGuideGenerated?.(data);
       form.reset();
     },
     onError: (error: Error) => {
+      const isQuotaError = error.message?.includes('quota') || error.message?.includes('billing');
+      
       toast({
-        title: "Generation Failed",
-        description: error.message || "Failed to generate study guide. Please try again.",
-        variant: "destructive",
+        title: isQuotaError ? "Using Backup System" : "Generation Failed",
+        description: isQuotaError 
+          ? "OpenAI quota exceeded. Study guides will use our backup content generator until credits are restored."
+          : error.message || "Failed to generate study guide. Please try again.",
+        variant: isQuotaError ? "default" : "destructive",
       });
     },
   });

@@ -27,26 +27,27 @@ Preferred communication style: Simple, everyday language.
 - **Development Server**: Custom Vite integration for hot module replacement
 
 ### Data Storage Solutions
-- **Database**: PostgreSQL configured through Drizzle ORM
-- **ORM**: Drizzle with schema-first approach and automatic migrations
-- **Development Storage**: In-memory storage implementation for rapid development
-- **Connection**: Neon Database serverless PostgreSQL connector
-- **Schema Management**: Centralized schema definitions in shared directory
+- **Database**: MongoDB Atlas cloud database for permanent storage
+- **ODM**: Mongoose for MongoDB object modeling and schema validation
+- **Fallback Storage**: In-memory storage when MongoDB is unavailable
+- **Connection**: MongoDB Atlas serverless cluster with automatic failover
+- **Schema Management**: Mongoose schema definitions for type safety
 
 ### Authentication and Authorization
-- **Session Management**: PostgreSQL-backed sessions using connect-pg-simple
 - **Current State**: No authentication implemented yet (architecture supports future implementation)
+- **Future Plans**: Can be extended with JWT or session-based authentication
 
 ### External Dependencies
 
 #### AI Integration
-- **OpenAI API**: GPT-based content generation for study guides
-- **Content Types**: Structured sections, quizzes, flashcards, timelines, and summaries
-- **Response Format**: JSON-structured study content with configurable components
+- **OpenAI API**: Advanced ChatGPT integration with multiple model fallbacks (GPT-4o, GPT-4o-mini, GPT-3.5-turbo)
+- **Content Types**: Comprehensive sections, interactive quizzes, flashcards, timelines, and summaries
+- **Response Format**: JSON-structured study content with validation and error handling
+- **Fallback System**: Intelligent content generation when OpenAI quotas are exceeded
 
 #### Database Services
-- **Neon Database**: Serverless PostgreSQL hosting
-- **Connection Pooling**: Built-in connection management through Neon serverless driver
+- **MongoDB Atlas**: Cloud-hosted MongoDB with automatic scaling and backups
+- **Connection Pooling**: Built-in connection management with automatic reconnection
 
 #### Development Tools
 - **Replit Integration**: Custom Vite plugins for Replit environment
